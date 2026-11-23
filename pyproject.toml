@@ -11,10 +11,9 @@ dependencies = [
     "atomforge-core>=0.1.0a1",
 ]
 
-# One entry point per model. The target must be a ModelManifest.
+# The target must be a ModelManifest.
 [project.entry-points.'atomforge.model']
-grace = "atomforge_grace.grace.manifest:manifest"
-grace_3l = "atomforge_grace.grace_3l.manifest:manifest"
+grace = "atomforge_grace.manifest:manifest"
 
 [dependency-groups]
 dev = [

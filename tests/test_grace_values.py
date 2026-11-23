@@ -18,9 +18,7 @@ from atomforge_core.property import Property
 from atomforge_core.resources.resource_models import ExecutionResources
 from atomforge_core.structure import StructureData
 
-from atomforge_grace.grace.spec import GRACE
-from atomforge_grace.grace_3l.spec import GRACE3L
-from atomforge_grace.models import GRACE_MODELS
+from atomforge_grace.spec import GRACE
 
 pytestmark = pytest.mark.atomforge_runtime
 
@@ -40,8 +38,8 @@ CASES = [
 ]
 
 
-def spec(model: str):
-    return GRACE(model=model) if model in GRACE_MODELS else GRACE3L(model=model)
+def spec(model: str) -> GRACE:
+    return GRACE(model=model)
 
 
 def structure(name: str) -> StructureData:

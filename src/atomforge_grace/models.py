@@ -19,7 +19,7 @@ _HF = "https://huggingface.co/AMS-ICAMS-RUB/grace-foundation-models/resolve"
 _MODEL_TAG = "model-v5-uq-v6"
 
 # The current 1L and 2L models: an fp32 build under the plain name and an fp64
-# build under "<name>-fp64".
+# build under "<name>-fp64". The three-layer models: fp32 only.
 GRACEModel = Literal[
     "GRACE-1L-OMAT-medium-base",
     "GRACE-1L-OMAT-medium-ft-E",
@@ -39,22 +39,23 @@ GRACEModel = Literal[
     "GRACE-2L-SMAX-medium",
     "GRACE-2L-SMAX-OMAT-large",
     "GRACE-2L-SMAX-OMAT-medium",
-]
-GRACE_MODELS: tuple[str, ...] = get_args(GRACEModel)
-
-# The three-layer models: fp32 only.
-GRACE3LModel = Literal[
     "GRACE-3L-OMAT-large",
     "GRACE-3L-OMAT-large-ft-AM",
 ]
-GRACE_3L_MODELS: tuple[str, ...] = get_args(GRACE3LModel)
+GRACE_MODELS: tuple[str, ...] = get_args(GRACEModel)
+FP32_ONLY_MODELS = frozenset({"GRACE-3L-OMAT-large", "GRACE-3L-OMAT-large-ft-AM"})
+
+
+def has_fp64(model: str) -> bool:
+    """Whether tensorpotential publishes an fp64 build of ``model``."""
+    return model in GRACE_MODELS and model not in FP32_ONLY_MODELS
 
 
 def build_name(model: str, precision: str) -> str:
     """The tensorpotential name of the build that runs at ``precision``
     ("f32" or "f64")."""
     if precision == "f64":
-        if model not in GRACE_MODELS:
+        if not has_fp64(model):
             raise ValueError(f"{model} has no fp64 build")
         return f"{model}-fp64"
     if precision == "f32":

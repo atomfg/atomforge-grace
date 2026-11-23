@@ -25,7 +25,7 @@ from ase import Atoms
 from ase.build import bulk, fcc111, molecule
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from atomforge_grace.models import GRACE_3L_MODELS, GRACE_MODELS  # noqa: E402
+from atomforge_grace.models import GRACE_MODELS  # noqa: E402
 
 OUT = Path(__file__).with_name("grace_values.json")
 DEFAULT_F64 = "GRACE-2L-SMAX-OMAT-medium"
@@ -88,7 +88,7 @@ def evaluate(build: str, atoms_by_name: dict[str, Atoms]) -> dict:
 
 def main() -> None:
     atoms_by_name = structures()
-    runs = [(model, "f32", model) for model in GRACE_MODELS + GRACE_3L_MODELS]
+    runs = [(model, "f32", model) for model in GRACE_MODELS]
     runs.append((DEFAULT_F64, "f64", f"{DEFAULT_F64}-fp64"))
     values = {}
     for model, precision, build in runs:

@@ -1,12 +1,13 @@
-"""The atomforge-testing contracts for both GRACE kinds.
+"""The atomforge-testing contracts for GRACE, run for the default model and
+a three-layer model, which is published in fp32 only.
 
     uv run pytest                            # wiring
     uv run pytest --atomforge-environment    # + the worker environment resolves
     uv run pytest --atomforge-runtime        # + runs the models
 
 The runtime run compares results with the references in tests/test_contracts/
-and downloads the default variant of each kind (fp32 and, for grace, fp64
-builds) into ~/.cache/grace.
+and downloads the two models (fp32 and, for the default, fp64 builds) into
+~/.cache/grace.
 """
 
 import os
@@ -18,14 +19,13 @@ from atomforge_core.model.weights import LocalWeights
 from atomforge_core.resources.resource_models import ExecutionResources
 from atomforge_testing import ModelManifestCase, ModelPluginContract
 
-from atomforge_grace.grace.manifest import manifest as grace_manifest
-from atomforge_grace.grace_3l.manifest import manifest as grace_3l_manifest
+from atomforge_grace.manifest import manifest
 from atomforge_grace.models import build_name, model_url
 
 PYPROJECT = Path(__file__).resolve().parents[1] / "pyproject.toml"
 
 # The runtime, physics and reference tests run in f32: the only precision of
-# grace-3l, and the default GRACE build.
+# the three-layer models, and the faster build of the others.
 RUNTIME_RESOURCES = ExecutionResources(accelerator="cpu", precision="f32")
 
 ARCHIVE_CACHE = (
@@ -55,25 +55,18 @@ def grace_local_weights(spec, directory: Path) -> LocalWeights:
     return LocalWeights(directory / top)
 
 
-def case(manifest, entry_point_name):
-    return ModelManifestCase(
+class TestGRACE(ModelPluginContract):
+    manifest_case = ModelManifestCase(
         manifest=manifest,
-        entry_point_name=entry_point_name,
+        entry_point_name="grace",
         entry_point_package="atomforge-grace",
         pyproject_path=PYPROJECT,
-        expected_entry_point_target=(
-            f"atomforge_grace.{entry_point_name}.manifest:manifest"
-        ),
+        expected_entry_point_target="atomforge_grace.manifest:manifest",
         runtime_exec_resources=RUNTIME_RESOURCES,
+        # The default model, and a three-layer one: its capabilities differ
+        # (fp32 only), and its architecture.
+        variants=("GRACE-2L-SMAX-OMAT-medium", "GRACE-3L-OMAT-large-ft-AM"),
         # Energy-conserving forces (the gradient of the energy) and rotation
         # invariance by construction (ACE basis): the default ModelPhysics.
         local_weights_factory=grace_local_weights,
     )
-
-
-class TestGRACE(ModelPluginContract):
-    manifest_case = case(grace_manifest, "grace")
-
-
-class TestGRACE3L(ModelPluginContract):
-    manifest_case = case(grace_3l_manifest, "grace_3l")

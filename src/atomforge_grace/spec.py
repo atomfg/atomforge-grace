@@ -5,18 +5,19 @@ from pydantic import Field
 from atomforge_core.model.spec import ModelSpec, Variant
 from atomforge_core.model.weights import LocalWeights
 
-from atomforge_grace.models import GRACE3LModel
-from atomforge_grace.grace_3l.definitions import model_kind
+from atomforge_grace.models import GRACEModel
+from atomforge_grace.definitions import model_kind
 
 
-class GRACE3L(ModelSpec):
-    """The three-layer GRACE foundation models, which are published in fp32 only."""
+class GRACE(ModelSpec):
+    """The current GRACE foundation models: one- and two-layer models in fp32 and
+    fp64 builds, three-layer models in fp32 only."""
 
     environment_profile: Literal["tested", "latest"] = "tested"
-    kind: Literal["grace-3l"] = model_kind
-    model: Annotated[GRACE3LModel, Variant] = Field(
-        # The most accurate GRACE model on Matbench Discovery (F1 0.925).
-        default="GRACE-3L-OMAT-large-ft-AM",
+    kind: Literal["grace"] = model_kind
+    model: Annotated[GRACEModel, Variant] = Field(
+        # The docs' recommendation for general use.
+        default="GRACE-2L-SMAX-OMAT-medium",
         description="GRACE foundation model, by tensorpotential's full name.",
     )
     weights: LocalWeights | None = Field(
