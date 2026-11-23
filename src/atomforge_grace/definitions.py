@@ -1,6 +1,6 @@
 from atomforge_core.model.metadata import ModelMetadata, Reference
 from atomforge_core.property import Property
-from atomforge_core.resources.resource_caps import ResourceCapabilities
+from atomforge_core.resources.resource_caps import Precision, ResourceCapabilities
 
 from atomforge_grace.models import has_fp64
 
@@ -18,7 +18,7 @@ SupportedProperties = frozenset({Property.ENERGY, Property.FORCES, Property.STRE
 # weights get those of the model they were fine-tuned from (their own
 # precision cannot be read from the SavedModel; see the model notes).
 def resource_capabilities(spec) -> ResourceCapabilities:
-    precisions = ["f32", "f64"] if has_fp64(spec.model) else ["f32"]
+    precisions: list[Precision] = ["f32", "f64"] if has_fp64(spec.model) else ["f32"]
     return ResourceCapabilities(
         accelerator=["cpu", "cuda"],
         precision={"cpu": precisions, "cuda": precisions},
