@@ -6,28 +6,25 @@ potentials (Graph Atomic Cluster Expansion), which run on TensorFlow through
 `tensorpotential`.
 
 ```python
-from atomforge_grace.grace.spec import GRACE
-from atomforge_grace.grace_3l.spec import GRACE3L
+from atomforge_grace.spec import GRACE
 
 model = GRACE()                                   # GRACE-2L-SMAX-OMAT-medium
 model = GRACE(model="GRACE-2L-OMAT-large-ft-AM")
-model = GRACE3L()                                 # GRACE-3L-OMAT-large-ft-AM
+model = GRACE(model="GRACE-3L-OMAT-large-ft-AM")  # fp32 only
 ```
 
 | Kind | Models | Properties | Resources |
 |---|---|---|---|
-| `grace` | the 18 current one- and two-layer models | energy, forces, stress | cpu, cuda: f32, f64 |
-| `grace-3l` | the 2 three-layer models | energy, forces, stress | cpu, cuda: f32 |
+| `grace` | the 20 current models | energy, forces, stress | cpu, cuda: f32, and f64 for the one- and two-layer models |
 
-`atomforge model variants grace` lists the models, with their training data.
+`atomforge model variants grace` lists the models, with their training data
+and the precisions of each.
 
 ## Spec
 
-Both kinds have the same fields.
-
 | Field | Role | Values | Default |
 |---|---|---|---|
-| `model` | variant | tensorpotential's full model names (see `atomforge_grace/models.py`) | `GRACE-2L-SMAX-OMAT-medium` / `GRACE-3L-OMAT-large-ft-AM` |
+| `model` | variant | tensorpotential's full model names (see `atomforge_grace/models.py`) | `GRACE-2L-SMAX-OMAT-medium` |
 | `weights` | local weights | `LocalWeights(<SavedModel directory>)`, e.g. a model fine-tuned with gracemaker | `None` |
 | `environment_profile` | | `"tested"`, `"latest"` | `"tested"` |
 
@@ -39,12 +36,13 @@ build (see the model notes).
 ```
 src/atomforge_grace/
 ├── models.py        # model names, archive URLs, training data (host)
-├── environment.py   # the worker environment, shared by both kinds (host)
+├── environment.py   # the worker environment (host)
 ├── resources.py     # atomforge resource names -> TensorFlow device and build
 ├── probe.py         # which accelerators TensorFlow sees (worker)
 ├── executor.py      # runs the model; the only module that imports tensorpotential (worker)
-├── grace/           # kind "grace": spec, definitions, manifest
-└── grace_3l/        # kind "grace-3l": spec, definitions, manifest
+├── spec.py          # the GRACE spec
+├── definitions.py   # properties, resource capabilities (per model), metadata
+└── manifest.py      # the manifest of kind "grace"
 ```
 
 ## Run the tests
@@ -55,10 +53,11 @@ uv run pytest --atomforge-environment    # + the worker environment resolves
 uv run pytest --atomforge-runtime        # + runs the models
 ```
 
-The runtime tests download, into `~/.cache/grace`, the default model of each
-kind and, for `test_grace_values.py`, every model in fp32 and the default
+The runtime tests download, into `~/.cache/grace`, the two models the
+contracts run (the default, in fp32 and fp64, and `GRACE-3L-OMAT-large-ft-AM`)
+and, for `test_grace_values.py`, every model in fp32 and the default
 `grace` model in fp64: about 2.2 GB in all. The local weights test keeps a
-copy of the default models' archives in `~/.cache/atomforge-grace-tests`.
+copy of those models' archives in `~/.cache/atomforge-grace-tests`.
 `tests/grace_values.py` recomputes `tests/grace_values.json` with
 tensorpotential alone; its docstring has the command.
 
@@ -76,15 +75,19 @@ wheels for CPython 3.9 to 3.13, hence the `latest` cap below 3.14. The
 `tested` pins are what resolved next to tensorpotential 0.6.2.1, on macOS and
 for Linux x86_64 (where it adds the NVIDIA CUDA wheels).
 
-**Models and kinds.** tensorpotential 0.6.2.1 knows 44 models in three
+**Models.** tensorpotential 0.6.2.1 knows 44 models in three
 families, which differ in the precisions they are published in:
 
 - 18 current one- and two-layer models (OMAT `-base`, `-ft-E`, `-ft-AM` in
   medium and large, and six SMAX/SMAX-OMAT models), each as an fp32 build
-  under the plain name and an fp64 build under `<name>-fp64`: kind `grace`.
-- 2 three-layer models, fp32 only: kind `grace-3l`. A kind declares one set of
-  resource capabilities, so the 3L models, which have no fp64 build, are a
-  kind of their own.
+  under the plain name and an fp64 build under `<name>-fp64`.
+- 2 three-layer models, fp32 only.
+
+  Both are kind `grace`. Its resource capabilities are a function of the
+  spec (`definitions.resource_capabilities`): f32 and f64 for the one- and
+  two-layer models, f32 for the three-layer models. With default resources a
+  three-layer model runs in f32; a non-strict request for f64 falls back to
+  f32 with a message in the provenance, and a strict one raises.
 - 6 older "small" models (FS, 1L/2L OAM and OMAT, February 2025), fp64 only,
   which the docs say "will be retired". Not included.
 
@@ -98,8 +101,8 @@ are PBE/PBE+U); the docs do not state it for SMAX, so it is left empty.
 **Precision.** A GRACE SavedModel computes in the dtype it was exported in.
 The executor loads the build for the resolved precision: the plain name for
 f32, `-fp64` for f64. The docs report a negligible difference between them.
-With atomforge's default resolution (the highest precision), an unspecified
-`grace` model runs the fp64 build; ask for `precision="f32"` for the faster
+With atomforge's default resolution (the highest precision), a one- or
+two-layer model runs the fp64 build; ask for `precision="f32"` for the faster
 fp32 build.
 
 **Calling.** `tensorpotential.calculator.foundation_models.grace_fm(name)`
@@ -115,14 +118,14 @@ periodic. Per-atom energies are not declared.
 
 **Forces and symmetry.** Forces are the gradient of the energy, and the ACE
 basis makes the energy invariant under rotation by construction, so the
-default `ModelPhysics` applies. The contracts check this for each kind's
-default model. For every other model, `test_grace_values.py` checks with
-tensorpotential's own results that rotating a molecule leaves its energy
+default `ModelPhysics` applies. The contracts check this for the default
+model and `GRACE-3L-OMAT-large-ft-AM`. For every other model,
+`test_grace_values.py` checks with tensorpotential's own results that rotating a molecule leaves its energy
 unchanged (largest difference 1.6e-7 eV/atom, in f32).
 
 **Independent check.** `test_grace_values.py` compares atomforge's single
 points with tensorpotential's `grace_fm` for every model in f32 and the
-default `grace` model in f64, on a molecule, a bulk crystal and a slab:
+default model in f64, on a molecule, a bulk crystal and a slab:
 absolute energies, forces and stress agree within 1e-4 eV/atom, 1e-3 eV/Å and
 1e-4 eV/Å³ in f32 (1e-9, 1e-8, 1e-9 in f64).
 
@@ -155,9 +158,10 @@ the newer package points at. They are cached by name in `~/.cache/grace` (or
 
 **Local weights.** `TPCalculator` loads a SavedModel directory, which is
 whole (no base architecture needed); `LocalWeights` hashes the directory.
-Its precision is that of the SavedModel, not the resolved one: load an fp64
-model with `precision="f64"` and an fp32 one with `"f32"`, or the provenance
-records the wrong precision. The docs do not say what gracemaker's fine-tuning
+Its precision is that of the SavedModel, not the resolved one, and cannot be
+read from the directory: the capabilities are those of the `model` it was
+fine-tuned from. Load an fp64 model with `precision="f64"` and an fp32 one
+with `"f32"`, or the provenance records the wrong precision. The docs do not say what gracemaker's fine-tuning
 writes; see the open questions.
 
 **Licence.** tensorpotential and the model weights are under the
