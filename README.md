@@ -66,16 +66,25 @@ tensorpotential alone; its docstring has the command.
 Sources: the [GRACEmaker foundation model docs](https://gracemaker.readthedocs.io/en/latest/gracemaker/foundation/),
 the [Hugging Face model repository](https://huggingface.co/AMS-ICAMS-RUB/grace-foundation-models),
 the [paper](https://arxiv.org/abs/2508.17936), and the source of
-`tensorpotential` 0.6.2.1 (`tensorpotential/calculator/foundation_models.py`
+`tensorpotential` 0.6.2.2 (`tensorpotential/calculator/foundation_models.py`
 and `asecalculator.py`).
 
-**Package.** `tensorpotential` 0.6.2.1 (October 2026), requiring
-`tensorflow<=2.20`, and `tensorflow[and-cuda]` on Linux. TensorFlow 2.20 has
-wheels for CPython 3.9 to 3.13, hence the `latest` cap below 3.14. The
-`tested` pins are what resolved next to tensorpotential 0.6.2.1, on macOS and
-for Linux x86_64 (where it adds the NVIDIA CUDA wheels).
+**Package.** `tensorpotential` 0.6.2.2 (November 2026), requiring
+`tensorflow<2.22`, and `tensorflow[and-cuda]` on Linux. The `tested` pins
+are what resolved next to tensorpotential 0.6.2.1 (which required
+`tensorflow<=2.20`), on macOS and for Linux x86_64 (where it adds the NVIDIA
+CUDA wheels); the runtime tests pass with them and 0.6.2.2. TensorFlow 2.20
+has wheels for CPython 3.9 to 3.13, hence the `latest` cap below 3.14.
 
-**Models.** tensorpotential 0.6.2.1 knows 44 models in three
+0.6.2.2 is the minimum version. Before it, every download went through one
+temporary archive in the cache, so concurrent downloads of different models
+(for example a Slurm array, one job per model, on an empty shared cache)
+could store one model under another model's name, and later loads used it
+without error ([ICAMS/grace-tensorpotential#44](https://github.com/ICAMS/grace-tensorpotential/issues/44),
+[#2](https://github.com/atomfg/atomforge-grace/issues/2)). Delete a cache
+that saw concurrent downloads with an earlier version.
+
+**Models.** tensorpotential 0.6.2.2 knows 44 models in three
 families, which differ in the precisions they are published in:
 
 - 18 current one- and two-layer models (OMAT `-base`, `-ft-E`, `-ft-AM` in

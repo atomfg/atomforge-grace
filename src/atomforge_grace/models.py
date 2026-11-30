@@ -2,17 +2,19 @@
 downloads them from, and what they were trained on. No model package is
 imported here, so the mapping can be tested without TensorFlow.
 
-The names and URLs are those of tensorpotential 0.6.2.1
-(tensorpotential/calculator/foundation_models.py). Its archives live on
-immutable Hugging Face tags, so pinning tensorpotential in the ``tested``
-profile pins the weights.
+The names and URLs are those of tensorpotential 0.6.2.2
+(tensorpotential/calculator/foundation_models.py), unchanged from 0.6.2.1.
+Its archives live on immutable Hugging Face tags, so pinning tensorpotential
+in the ``tested`` profile pins the weights. 0.6.2.2 is the minimum: before
+it, concurrent downloads into one cache could store one model under another
+model's name (ICAMS/grace-tensorpotential#44).
 """
 
 from typing import Literal, get_args
 
 from atomforge_core.model.metadata import VariantInfo
 
-TENSORPOTENTIAL_VERSION = "0.6.2.1"
+TENSORPOTENTIAL_VERSION = "0.6.2.2"
 
 _HF = "https://huggingface.co/AMS-ICAMS-RUB/grace-foundation-models/resolve"
 # The SavedModel archives of every current model (re-exported in "v5").
