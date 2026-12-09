@@ -49,8 +49,19 @@ def structure(name: str) -> StructureData:
     )
 
 
+@pytest.fixture
+def own_backend():
+    """A backend, and so a worker, per test: the shared backend keeps every
+    model it has loaded, and all of GRACE's in one TensorFlow process exhaust
+    the memory of a CI runner (it was shut down partway through)."""
+    from atomforge.backend.subprocess import SubprocessBackend
+
+    with SubprocessBackend() as backend:
+        yield backend
+
+
 @pytest.mark.parametrize(("model", "precision"), CASES)
-def test_matches_tensorpotential(atomforge_backend, model, precision):
+def test_matches_tensorpotential(own_backend, model, precision):
     from atomforge_builtins.task.single_point import SinglePoint
 
     tolerance = TOLERANCES[precision]
@@ -59,7 +70,7 @@ def test_matches_tensorpotential(atomforge_backend, model, precision):
         properties = {Property.ENERGY, Property.FORCES}
         if all(s.pbc):
             properties.add(Property.STRESS)
-        result = atomforge_backend.execute(
+        result = own_backend.execute(
             SinglePoint(structure=s, properties=frozenset(properties)),
             model=spec(model),
             exec_resources=ExecutionResources(
