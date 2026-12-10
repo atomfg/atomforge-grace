@@ -3,13 +3,22 @@ name = "atomforge-grace"
 version = "0.1.0"
 description = "atomforge model plugin for the GRACE foundation models (tensorpotential, TensorFlow)."
 readme = "README.md"
-requires-python = ">=3.12"
+authors = [{ name = "the atomforge developers" }]
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+# Installed beside atomforge on the host and in the worker environment
+# (Python 3.12 or 3.13, environment.py): allow every Python atomforge supports.
+requires-python = ">=3.11"
 # Host-side dependencies only. The model's own dependencies (tensorpotential,
 # TensorFlow) are NOT listed here. They belong in the environment factory (environment.py) and are
 # installed only in the isolated worker environment.
 dependencies = [
     "atomforge-core>=0.2,<0.3",
 ]
+
+[project.urls]
+Documentation = "https://atomfg.github.io/atomforge/"
+Source = "https://github.com/atomfg/atomforge-grace"
 
 # The target must be a ModelManifest.
 [project.entry-points.'atomforge.model']
